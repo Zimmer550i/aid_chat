@@ -1,9 +1,12 @@
+import 'package:aid_chat/controllers/chat_controller.dart';
 import 'package:aid_chat/mobile_settings.dart';
+import 'package:aid_chat/models/message_model.dart';
 import 'package:flutter/material.dart';
 import 'package:aid_chat/utils/app_colors.dart';
 import 'package:aid_chat/utils/app_texts.dart';
 import 'package:aid_chat/utils/custom_svg.dart';
 import 'package:get/get.dart';
+import 'package:lottie/lottie.dart';
 
 class Mobile extends StatefulWidget {
   const Mobile({super.key});
@@ -13,97 +16,111 @@ class Mobile extends StatefulWidget {
 }
 
 class _MobileState extends State<Mobile> {
-  List<Widget> messages = [];
+  final chat = Get.find<ChatController>();
+  final text = TextEditingController();
   FocusNode focusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
-    getMessages();
+  }
+
+  void onSend() async {
+    final message = text.text;
+    text.clear();
+    await chat.sendMessage(message).then((val) {
+      if (val != "success") {
+        Get.snackbar("Error occured", val);
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    getMessages();
+    // getMessages();
     return Scaffold(
       drawer: Drawer(
         backgroundColor: AppColors.white,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.only(left: 24),
-            child: Column(
-              spacing: 24,
-              children: [
-                options("assets/icons/new_chat.svg", "New Chat"),
-                Container(
-                  width: double.infinity,
-                  height: 1,
-                  color: AppColors.gray.shade600,
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        for (int i = 0; i < 20; i++)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: 16,
-                              right: 24,
-                            ),
-                            child: Container(
-                              padding: EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: AppColors.blue[50],
-                                borderRadius: BorderRadius.circular(8),
+            child: Obx(
+              () => Column(
+                spacing: 24,
+                children: [
+                  options("assets/icons/new_chat.svg", "New Chat"),
+                  Container(
+                    width: double.infinity,
+                    height: 1,
+                    color: AppColors.gray.shade600,
+                  ),
+                  if (chat.fetchingChat.value)
+                    CircularProgressIndicator(color: AppColors.gray.shade700),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          for (var i in chat.sessions)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: 16,
+                                right: 24,
                               ),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    "Chat Name",
-                                    style: AppTexts.tmdr.copyWith(
-                                      color: AppColors.gray.shade600,
-                                    ),
-                                  ),
-                                  Spacer(),
-                                  SizedBox(
-                                    height: 24,
-                                    width: 24,
-                                    child: PopupMenuButton(
-                                      padding: EdgeInsets.zero,
-                                      iconColor: AppColors.gray.shade600,
-                                      color: AppColors.white,
-                                      elevation: 10,
-                                      shadowColor: Colors.black,
-                                      icon: CustomSvg(
-                                        asset: "assets/icons/more.svg",
+                              child: Container(
+                                padding: EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: AppColors.blue[50],
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      i.title,
+                                      style: AppTexts.tmdr.copyWith(
+                                        color: AppColors.gray.shade600,
                                       ),
-                                      itemBuilder: (context) {
-                                        return [
-                                          PopupMenuItem(
-                                            child: options(
-                                              "assets/icons/edit.svg",
-                                              "Rename",
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            child: options(
-                                              "assets/icons/delete.svg",
-                                              "Delete",
-                                            ),
-                                          ),
-                                        ];
-                                      },
                                     ),
-                                  ),
-                                ],
+                                    Spacer(),
+                                    SizedBox(
+                                      height: 24,
+                                      width: 24,
+                                      child: PopupMenuButton(
+                                        padding: EdgeInsets.zero,
+                                        iconColor: AppColors.gray.shade600,
+                                        color: AppColors.white,
+                                        elevation: 10,
+                                        shadowColor: Colors.black,
+                                        icon: CustomSvg(
+                                          asset: "assets/icons/more.svg",
+                                        ),
+                                        itemBuilder: (context) {
+                                          return [
+                                            PopupMenuItem(
+                                              child: options(
+                                                "assets/icons/edit.svg",
+                                                "Rename",
+                                              ),
+                                            ),
+                                            PopupMenuItem(
+                                              child: options(
+                                                "assets/icons/delete.svg",
+                                                "Delete",
+                                              ),
+                                            ),
+                                          ];
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -111,7 +128,22 @@ class _MobileState extends State<Mobile> {
       appBar: AppBar(
         backgroundColor: AppColors.gray[50],
         surfaceTintColor: Colors.transparent,
-        leading: DrawerButton(),
+        leading: Builder(
+          builder: (context) {
+            return GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () {
+                Scaffold.of(context).openDrawer();
+                chat.getSessions().then((val) {
+                  if (val != "success") {
+                    Get.snackbar("Error Occured", val);
+                  }
+                });
+              },
+              child: Icon(Icons.menu_rounded),
+            );
+          },
+        ),
         actions: [
           IconButton(
             onPressed: () {
@@ -120,10 +152,7 @@ class _MobileState extends State<Mobile> {
             icon: Icon(Icons.settings),
           ),
         ],
-        title: Text(
-          "AIDCHAT",
-          style: AppTexts.dmdr.copyWith(fontWeight: FontWeight.w600),
-        ),
+        title: Text("AIDCHAT", style: AppTexts.dxsm),
       ),
       body: Column(
         children: [
@@ -134,7 +163,11 @@ class _MobileState extends State<Mobile> {
               child: SafeArea(
                 minimum: EdgeInsets.only(bottom: 20),
                 bottom: false,
-                child: Column(children: messages),
+                child: Obx(
+                  () => Column(
+                    children: getMessages(chat.messages[chat.sessionId.value]),
+                  ),
+                ),
               ),
             ),
           ),
@@ -158,6 +191,7 @@ class _MobileState extends State<Mobile> {
         children: [
           Expanded(
             child: TextField(
+              controller: text,
               focusNode: focusNode,
               maxLines: 3,
               cursorColor: AppColors.gray.shade900,
@@ -178,15 +212,18 @@ class _MobileState extends State<Mobile> {
               ),
             ),
           ),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.gray.shade900,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              "Send",
-              style: AppTexts.tsmm.copyWith(color: AppColors.white),
+          GestureDetector(
+            onTap: onSend,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.gray.shade900,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                "Send",
+                style: AppTexts.tsmm.copyWith(color: AppColors.white),
+              ),
             ),
           ),
         ],
@@ -194,40 +231,29 @@ class _MobileState extends State<Mobile> {
     );
   }
 
-  void getMessages() {
-    messages.clear();
-    messages.addAll([
-      recieveMessage("Hey, do you know what time is it where you are?"),
-      sendMessage("t’s morning in Tokyo 😎"),
-      recieveMessage("What does it look like in Japan?", hasNext: true),
-      recieveMessage("Do you like it?", hasPrev: true),
-      sendMessage("Absolutely loving it!", hasNext: true),
-      recieveMessage("Hey, do you know what time is it where you are?"),
-      sendMessage("t’s morning in Tokyo 😎"),
-      recieveMessage("What does it look like in Japan?", hasNext: true),
-      recieveMessage("Do you like it?", hasPrev: true),
-      sendMessage("Absolutely loving it!", hasNext: true),
-      recieveMessage("Hey, do you know what time is it where you are?"),
-      sendMessage("t’s morning in Tokyo 😎"),
-      recieveMessage("What does it look like in Japan?", hasNext: true),
-      recieveMessage("Do you like it?", hasPrev: true),
-      sendMessage("Absolutely loving it!", hasNext: true),
-      recieveMessage("Hey, do you know what time is it where you are?"),
-      sendMessage("t’s morning in Tokyo 😎"),
-      recieveMessage("What does it look like in Japan?", hasNext: true),
-      recieveMessage("Do you like it?", hasPrev: true),
-      sendMessage("Absolutely loving it!", hasNext: true),
-      recieveMessage("Hey, do you know what time is it where you are?"),
-      sendMessage("t’s morning in Tokyo 😎"),
-      recieveMessage("What does it look like in Japan?", hasNext: true),
-      recieveMessage("Do you like it?", hasPrev: true),
-      sendMessage("Absolutely loving it!", hasNext: true),
-      recieveMessage("Hey, do you know what time is it where you are?"),
-      sendMessage("t’s morning in Tokyo 😎"),
-      recieveMessage("What does it look like in Japan?", hasNext: true),
-      recieveMessage("Do you like it?", hasPrev: true),
-      sendMessage("Absolutely loving it!", hasNext: true),
-    ]);
+  List<Widget> getMessages(List<MessageModel>? data) {
+    List<Widget> messages = [];
+    if (data == null) {
+      messages.addAll([
+        if (chat.temporaryMessage.value != null)
+          sendMessage(chat.temporaryMessage.value?.content),
+      ]);
+    }
+
+    for (int i = 0; i < data!.length; i++) {
+      final val = data[i];
+      if (val.role == "user") {
+        messages.add(sendMessage(val.content));
+      } else {
+        messages.add(recieveMessage(val.content));
+      }
+    }
+
+    if (chat.aiReplying.value) {
+      messages.add(recieveMessage(null));
+    }
+
+    return messages;
   }
 
   Widget recieveMessage(
@@ -238,7 +264,7 @@ class _MobileState extends State<Mobile> {
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
-        padding: EdgeInsets.only(top: hasPrev ? 4 : 20),
+        padding: EdgeInsets.only(top: hasPrev ? 4 : 20, right: 20),
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
@@ -270,12 +296,14 @@ class _MobileState extends State<Mobile> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
-                    child: Text(
-                      messgae ?? "",
-                      style: AppTexts.tsmr.copyWith(
-                        color: AppColors.gray.shade600,
-                      ),
-                    ),
+                    child: messgae != null
+                        ? Text(
+                            messgae,
+                            style: AppTexts.tsmr.copyWith(
+                              color: AppColors.gray.shade600,
+                            ),
+                          )
+                        : Lottie.asset("assets/typing.json", height: 32),
                   ),
                 ],
               ),

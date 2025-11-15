@@ -6,10 +6,10 @@ import 'package:http/http.dart' as http;
 import 'package:aid_chat/services/shared_prefs_service.dart';
 
 class ApiService {
-  final String devUrl = "http://172.252.13.79:3235";
-  final String prodUrl = "https://api.theclue.io";
+  final String devUrl = "http://10.10.12.46:8001";
+  final String prodUrl = "";
   static final String imgUrl = "https://api.theclue.io";
-  final bool inDevelopment = false;
+  final bool inDevelopment = true;
   final bool showAPICalls = true;
 
   late final String baseUrl;
