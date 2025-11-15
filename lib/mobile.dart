@@ -18,7 +18,9 @@ class Mobile extends StatefulWidget {
 class _MobileState extends State<Mobile> {
   final chat = Get.find<ChatController>();
   final text = TextEditingController();
+  final rename = TextEditingController();
   FocusNode focusNode = FocusNode();
+  String? editingSession;
 
   @override
   void initState() {
@@ -39,92 +41,7 @@ class _MobileState extends State<Mobile> {
   Widget build(BuildContext context) {
     // getMessages();
     return Scaffold(
-      drawer: Drawer(
-        backgroundColor: AppColors.white,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.only(left: 24),
-            child: Obx(
-              () => Column(
-                spacing: 24,
-                children: [
-                  options("assets/icons/new_chat.svg", "New Chat"),
-                  Container(
-                    width: double.infinity,
-                    height: 1,
-                    color: AppColors.gray.shade600,
-                  ),
-                  if (chat.fetchingChat.value)
-                    CircularProgressIndicator(color: AppColors.gray.shade700),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          for (var i in chat.sessions)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: 16,
-                                right: 24,
-                              ),
-                              child: Container(
-                                padding: EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: AppColors.blue[50],
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Text(
-                                      i.title,
-                                      style: AppTexts.tmdr.copyWith(
-                                        color: AppColors.gray.shade600,
-                                      ),
-                                    ),
-                                    Spacer(),
-                                    SizedBox(
-                                      height: 24,
-                                      width: 24,
-                                      child: PopupMenuButton(
-                                        padding: EdgeInsets.zero,
-                                        iconColor: AppColors.gray.shade600,
-                                        color: AppColors.white,
-                                        elevation: 10,
-                                        shadowColor: Colors.black,
-                                        icon: CustomSvg(
-                                          asset: "assets/icons/more.svg",
-                                        ),
-                                        itemBuilder: (context) {
-                                          return [
-                                            PopupMenuItem(
-                                              child: options(
-                                                "assets/icons/edit.svg",
-                                                "Rename",
-                                              ),
-                                            ),
-                                            PopupMenuItem(
-                                              child: options(
-                                                "assets/icons/delete.svg",
-                                                "Delete",
-                                              ),
-                                            ),
-                                          ];
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      drawer: drawer(context),
       appBar: AppBar(
         backgroundColor: AppColors.gray[50],
         surfaceTintColor: Colors.transparent,
@@ -133,6 +50,7 @@ class _MobileState extends State<Mobile> {
             return GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: () {
+                editingSession = null;
                 Scaffold.of(context).openDrawer();
                 chat.getSessions().then((val) {
                   if (val != "success") {
@@ -154,84 +72,280 @@ class _MobileState extends State<Mobile> {
         ],
         title: Text("AIDCHAT", style: AppTexts.dxsm),
       ),
-      body: Column(
+      body: Stack(
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              reverse: true,
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: SafeArea(
-                minimum: EdgeInsets.only(bottom: 20),
-                bottom: false,
-                child: Obx(
-                  () => Column(
-                    children: getMessages(chat.messages[chat.sessionId.value]),
+          Positioned.fill(
+            child: Obx(() {
+              final messages = getMessages(chat.messages);
+              if (messages == null) {
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        "Ask something AID Related or from the Documents you provided",
+                        textAlign: TextAlign.center,
+                        style: AppTexts.tlgr.copyWith(
+                          color: AppColors.gray.shade500,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              return SingleChildScrollView(
+                reverse: true,
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: SafeArea(
+                  minimum: EdgeInsets.only(bottom: 120),
+                  child: Column(children: messages),
+                ),
+              );
+            }),
+          ),
+          Positioned(bottom: 12, left: 20, right: 20, child: inputField()),
+        ],
+      ),
+    );
+  }
+
+  Drawer drawer(BuildContext context) {
+    return Drawer(
+      backgroundColor: AppColors.white,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(left: 24),
+          child: Obx(
+            () => Column(
+              spacing: 24,
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    chat.createSession().then((message) {
+                      if (message != "success") {
+                        Get.snackbar("Error Occured", message);
+                      }
+                    });
+                    Navigator.pop(context);
+                  },
+                  child: options("assets/icons/new_chat.svg", "New Chat"),
+                ),
+                Container(
+                  width: double.infinity,
+                  height: 1,
+                  color: AppColors.gray.shade600,
+                ),
+                if (chat.fetchingChat.value)
+                  CircularProgressIndicator(color: AppColors.gray.shade700),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        for (var i in chat.sessions)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: 16,
+                              right: 24,
+                            ),
+                            child: GestureDetector(
+                              onTap: () {
+                                Navigator.pop(context);
+                                chat.getSessionHistory(i.sessionId).then((val) {
+                                  if (val != "success") {
+                                    Get.snackbar("Error Occured", val);
+                                  }
+                                });
+                              },
+                              child: Container(
+                                padding: EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: chat.sessionId.value == i.sessionId
+                                      ? AppColors.blue[50]
+                                      : AppColors.gray[50],
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    editingSession == i.sessionId
+                                        ? Expanded(
+                                            child: TextField(
+                                              autofocus: true,
+                                              decoration: InputDecoration(
+                                                isDense: true,
+                                                border: InputBorder.none,
+                                              ),
+                                            ),
+                                          )
+                                        : Text(
+                                            i.title,
+                                            style: AppTexts.tmdr.copyWith(
+                                              color: AppColors.gray.shade600,
+                                            ),
+                                          ),
+
+                                    if (editingSession == i.sessionId)
+                                      InkWell(
+                                        onTap: () {
+                                          chat
+                                              .renameSession(
+                                                i.sessionId,
+                                                rename.text,
+                                              )
+                                              .then((message) {
+                                                if (message != "success") {
+                                                  Get.snackbar(
+                                                    "Error Occured",
+                                                    message,
+                                                  );
+                                                }
+                                              });
+
+                                          setState(() {
+                                            editingSession = null;
+                                          });
+                                        },
+                                        child: Icon(Icons.check_rounded),
+                                      ),
+                                    if (editingSession == i.sessionId)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 8.0,
+                                        ),
+                                        child: InkWell(
+                                          onTap: () {
+                                            setState(() {
+                                              editingSession = null;
+                                            });
+                                          },
+                                          child: Icon(Icons.close_rounded),
+                                        ),
+                                      ),
+                                    if (editingSession != i.sessionId)
+                                      SizedBox(
+                                        height: 24,
+                                        width: 24,
+                                        child: PopupMenuButton(
+                                          padding: EdgeInsets.zero,
+                                          iconColor: AppColors.gray.shade600,
+                                          color: AppColors.white,
+                                          elevation: 10,
+                                          shadowColor: Colors.black,
+                                          icon: CustomSvg(
+                                            asset: "assets/icons/more.svg",
+                                          ),
+                                          itemBuilder: (context) {
+                                            return [
+                                              PopupMenuItem(
+                                                onTap: () {
+                                                  setState(() {
+                                                    editingSession =
+                                                        i.sessionId;
+                                                    rename.text = i.title;
+                                                  });
+                                                },
+                                                child: options(
+                                                  "assets/icons/edit.svg",
+                                                  "Rename",
+                                                ),
+                                              ),
+                                              PopupMenuItem(
+                                                onTap: () => chat
+                                                    .deleteSession(i.sessionId)
+                                                    .then((message) {
+                                                      if (message !=
+                                                          "success") {
+                                                        Get.snackbar(
+                                                          "Error Occurred",
+                                                          message,
+                                                        );
+                                                      }
+                                                    }),
+                                                child: options(
+                                                  "assets/icons/delete.svg",
+                                                  "Delete",
+                                                ),
+                                              ),
+                                            ];
+                                          },
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget inputField() {
+    return SafeArea(
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppColors.blue[25],
+          borderRadius: BorderRadius.all(Radius.circular(99)),
+          border: Border.all(color: AppColors.gray.shade100),
+        ),
+        child: Row(
+          spacing: 10,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const SizedBox(),
+            Expanded(
+              child: TextField(
+                controller: text,
+                focusNode: focusNode,
+                cursorColor: AppColors.gray.shade900,
+                onTapOutside: (event) {
+                  setState(() {
+                    focusNode.unfocus();
+                  });
+                },
+                style: AppTexts.tsmm.copyWith(color: AppColors.gray.shade900),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  hintText: "Write your message",
+                  hintStyle: AppTexts.tsmr.copyWith(
+                    color: AppColors.gray.shade300,
                   ),
                 ),
               ),
             ),
-          ),
-          inputField(),
-        ],
-      ),
-    );
-  }
-
-  Container inputField() {
-    return Container(
-      height: 100,
-      width: double.infinity,
-      padding: EdgeInsets.only(left: 16, right: 16, top: 20),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.gray.shade200)),
-      ),
-      child: Row(
-        spacing: 10,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: TextField(
-              controller: text,
-              focusNode: focusNode,
-              maxLines: 3,
-              cursorColor: AppColors.gray.shade900,
-              onTapOutside: (event) {
-                setState(() {
-                  focusNode.unfocus();
-                });
-              },
-              style: AppTexts.tsmm.copyWith(color: AppColors.gray.shade900),
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-                hintText: "Write your message",
-                hintStyle: AppTexts.tsmr.copyWith(
-                  color: AppColors.gray.shade300,
+            GestureDetector(
+              onTap: onSend,
+              child: Container(
+                height: 42,
+                width: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.gray.shade700,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Icon(Icons.send_rounded, color: AppColors.gray[25]),
                 ),
               ),
             ),
-          ),
-          GestureDetector(
-            onTap: onSend,
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.gray.shade900,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                "Send",
-                style: AppTexts.tsmm.copyWith(color: AppColors.white),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  List<Widget> getMessages(List<MessageModel>? data) {
+  List<Widget>? getMessages(List<MessageModel>? data) {
     List<Widget> messages = [];
     if (data == null) {
       messages.addAll([
@@ -251,6 +365,10 @@ class _MobileState extends State<Mobile> {
 
     if (chat.aiReplying.value) {
       messages.add(recieveMessage(null));
+    }
+
+    if (messages.isEmpty) {
+      return null;
     }
 
     return messages;

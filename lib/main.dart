@@ -1,13 +1,16 @@
+import 'package:aid_chat/controllers/ai_controller.dart';
 import 'package:aid_chat/controllers/chat_controller.dart';
+// ignore: unused_import
 import 'package:aid_chat/mobile.dart';
-// import 'package:aid_chat/mobile_experimental.dart';
+// ignore: unused_import
+import 'package:aid_chat/mobile_experimental.dart';
 import 'package:aid_chat/utils/app_colors.dart';
-// import 'package:aid_chat/utils/app_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 void main() {
   Get.put(ChatController());
+  Get.put(AiController());
   runApp(const MyApp());
 }
 

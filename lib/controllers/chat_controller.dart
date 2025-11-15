@@ -7,7 +7,7 @@ import 'package:get/get.dart';
 class ChatController extends GetxController {
   final api = ApiService();
 
-  RxMap<String, List<MessageModel>> messages = RxMap({});
+  List<MessageModel> messages = RxList.empty();
   RxList<SessionModel> sessions = RxList.empty();
   Rxn<MessageModel> temporaryMessage = Rxn();
   RxnString sessionId = RxnString();
@@ -40,6 +40,96 @@ class ChatController extends GetxController {
     }
   }
 
+  Future<String> getSessionHistory(String id) async {
+    fetchingChat(true);
+    try {
+      sessionId.value = id;
+      final response = await api.get("/chat/$id/history");
+      final body = jsonDecode(response.body);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        messages.clear();
+        for (var i in body['messages']) {
+          messages.add(MessageModel.fromJson(i));
+        }
+
+        return "success";
+      } else {
+        return "Something went wrong";
+      }
+    } catch (e) {
+      return e.toString();
+    } finally {
+      fetchingChat(false);
+    }
+  }
+
+  Future<String> deleteSession(String id) async {
+    fetchingChat(true);
+    try {
+      final response = await api.delete("/sessions/$id?user_id=1");
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        sessions.removeWhere((val) => val.sessionId == id);
+        sessionId.value = sessions.isNotEmpty ? sessions.first.sessionId : null;
+        return "success";
+      } else {
+        return "Something went wrong";
+      }
+    } catch (e) {
+      return e.toString();
+    } finally {
+      fetchingChat(false);
+    }
+  }
+
+  Future<String> createSession() async {
+    fetchingChat(true);
+    try {
+      final response = await api.post(
+        "/sessions?user_id=1&title=New%20Chat",
+        {},
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        sessionId.value = jsonDecode(response.body)['session_id'];
+        messages.clear();
+        return "success";
+      } else {
+        return "Something went wrong";
+      }
+    } catch (e) {
+      return e.toString();
+    } finally {
+      fetchingChat(false);
+    }
+  }
+
+  Future<String> renameSession(String id, String name) async {
+    final index = sessions.indexWhere((s) => s.sessionId == id);
+    final prevName = sessions[index].title;
+    if (index != -1) {
+      sessions[index] = sessions[index].copyWith(title: name);
+    }
+    try {
+      final response = await api.put("/sessions/update_title", {
+        "session_id": id,
+        "title": name,
+        "user_id": "1",
+      });
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return "success";
+      } else {
+        sessions[index] = sessions[index].copyWith(title: prevName);
+        return "Something went wrong";
+      }
+    } catch (e) {
+      sessions[index] = sessions[index].copyWith(title: prevName);
+      return e.toString();
+    }
+  }
+
   Future<String> sendMessage(String message) async {
     aiReplying(true);
     try {
@@ -66,35 +156,41 @@ class ChatController extends GetxController {
   }
 
   void addMessage(String message, String role, String? session) {
-    // If it's a new chat keep it temporarily
-    if (session == null) {
-      temporaryMessage.value = MessageModel(
-        role: role,
-        content: message,
-        timestamp: DateTime.now(),
-      );
-
-      return;
-    }
-
-    if (messages.containsKey(session)) {
-      messages[session]!.add(
-        MessageModel(role: role, content: message, timestamp: DateTime.now()),
-      );
-    } else {
-      if (temporaryMessage.value != null) {
-        messages.addAll({
-          session: [temporaryMessage.value!],
-        });
-        temporaryMessage.value = null;
-        sessionId.value = session;
-      }
-
-      messages.addAll({
-        session: [
-          MessageModel(role: role, content: message, timestamp: DateTime.now()),
-        ],
-      });
-    }
+    messages.add(
+      MessageModel(role: role, content: message, timestamp: DateTime.now()),
+    );
   }
+
+  // void addMessage(String message, String role, String? session) {
+  //   // If it's a new chat keep it temporarily
+  //   if (session == null) {
+  //     temporaryMessage.value = MessageModel(
+  //       role: role,
+  //       content: message,
+  //       timestamp: DateTime.now(),
+  //     );
+
+  //     return;
+  //   }
+
+  //   if (messages.containsKey(session)) {
+  //     messages[session]!.add(
+  //       MessageModel(role: role, content: message, timestamp: DateTime.now()),
+  //     );
+  //   } else {
+  //     if (temporaryMessage.value != null) {
+  //       messages.addAll({
+  //         session: [temporaryMessage.value!],
+  //       });
+  //       temporaryMessage.value = null;
+  //       sessionId.value = session;
+  //     }
+
+  //     messages.addAll({
+  //       session: [
+  //         MessageModel(role: role, content: message, timestamp: DateTime.now()),
+  //       ],
+  //     });
+  //   }
+  // }
 }

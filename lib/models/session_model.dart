@@ -28,4 +28,18 @@ class SessionModel {
       'created_at': createdAt.toIso8601String(),
     };
   }
+
+  SessionModel copyWith({
+    String? sessionId,
+    String? userId,
+    String? title,
+    DateTime? createdAt,
+  }) {
+    return SessionModel(
+      sessionId: sessionId ?? this.sessionId,
+      userId: userId ?? this.userId,
+      title: title ?? this.title,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 }
