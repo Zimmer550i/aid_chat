@@ -23,10 +23,12 @@ class _MobileSettingsState extends State<MobileSettings> {
   @override
   void initState() {
     super.initState();
-    ai.getDocs().then((message) {
-      if (message != "success") {
-        Get.snackbar("Error Occured", message);
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ai.getDocs().then((message) {
+        if (message != "success") {
+          Get.snackbar("Error Occured", message);
+        }
+      });
     });
   }
 
@@ -134,6 +136,9 @@ class _MobileSettingsState extends State<MobileSettings> {
                           }
                         });
                       }
+                      setState(() {
+                        files.clear();
+                      });
                     },
                     child: Container(
                       padding: EdgeInsets.symmetric(
@@ -185,6 +190,8 @@ class _MobileSettingsState extends State<MobileSettings> {
           Text(i.filename, style: AppTexts.tmdm),
           GestureDetector(
             onTap: () {
+              final snackbar = Get.snackbar("Test", "This should appear");
+              Get.showSnackbar(snackbar.snackbar);
               ai.deleteDoc(i.docId).then((message) {
                 if (message != "success") {
                   Get.snackbar("Error Occured", message);

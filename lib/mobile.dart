@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:aid_chat/utils/app_colors.dart';
 import 'package:aid_chat/utils/app_texts.dart';
 import 'package:aid_chat/utils/custom_svg.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:lottie/lottie.dart';
 
@@ -308,6 +309,12 @@ class _MobileState extends State<Mobile> {
                 controller: text,
                 focusNode: focusNode,
                 cursorColor: AppColors.gray.shade900,
+                maxLines: 1,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => onSend(),
+                inputFormatters: [
+                  FilteringTextInputFormatter.deny(RegExp(r'[\n]')),
+                ],
                 onTapOutside: (event) {
                   setState(() {
                     focusNode.unfocus();
