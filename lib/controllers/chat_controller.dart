@@ -19,7 +19,7 @@ class ChatController extends GetxController {
   Future<String> getSessions() async {
     fetchingChat(true);
     try {
-      final response = await api.get("/sessions/1");
+      final response = await api.get("/sessions/abcd");
       final body = jsonDecode(response.body);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -67,7 +67,7 @@ class ChatController extends GetxController {
   Future<String> deleteSession(String id) async {
     fetchingChat(true);
     try {
-      final response = await api.delete("/sessions/$id?user_id=1");
+      final response = await api.delete("/sessions/$id?user_id=abcd");
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         sessions.removeWhere((val) => val.sessionId == id);
@@ -87,7 +87,7 @@ class ChatController extends GetxController {
     fetchingChat(true);
     try {
       final response = await api.post(
-        "/sessions?user_id=1&title=New%20Chat",
+        "/sessions?user_id=abcd&title=New%20Chat",
         {},
       );
 
@@ -115,7 +115,7 @@ class ChatController extends GetxController {
       final response = await api.put("/sessions/update_title", {
         "session_id": id,
         "title": name,
-        "user_id": "1",
+        "user_id": "abcd",
       });
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -137,7 +137,7 @@ class ChatController extends GetxController {
       final response = await api.post("/chat", {
         "message": message,
         "session_id": sessionId.value,
-        "user_id": "1",
+        "user_id": "abcd",
       });
       final body = jsonDecode(response.body);
 

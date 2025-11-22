@@ -6,6 +6,7 @@ import 'package:aid_chat/utils/app_colors.dart';
 import 'package:aid_chat/utils/app_texts.dart';
 import 'package:aid_chat/utils/custom_svg.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:get/get.dart';
 import 'package:lottie/lottie.dart';
 
@@ -422,10 +423,18 @@ class _MobileState extends State<Mobile> {
                 children: [
                   Flexible(
                     child: messgae != null
-                        ? Text(
-                            messgae,
-                            style: AppTexts.tsmr.copyWith(
-                              color: AppColors.gray.shade600,
+                        ? MarkdownBody(
+                            data: messgae,
+                            styleSheet: MarkdownStyleSheet(
+                              p: AppTexts.tsmr.copyWith(
+                                color: AppColors.gray.shade600,
+                              ),
+                              strong: AppTexts.tsmb.copyWith(
+                                color: AppColors.gray.shade700,
+                              ),
+                              listBullet: AppTexts.tsmr.copyWith(
+                                color: AppColors.gray.shade900,
+                              ),
                             ),
                           )
                         : Lottie.asset("assets/typing.json", height: 32),

@@ -17,7 +17,7 @@ class AiController extends GetxController {
     try {
       final res = await api.post("/documents/upload", {
         "file": file,
-        "user_id": "1",
+        "user_id": "abcd",
       }, isMultiPart: true);
       final body = jsonDecode(res.body);
 
@@ -59,7 +59,7 @@ class AiController extends GetxController {
   Future<String> deleteDoc(String id) async {
     isLoading(true);
     try {
-      final res = await api.delete("/documents/$id?user_id=1");
+      final res = await api.delete("/documents/$id?user_id=abcd");
 
       if (res.statusCode == 200 || res.statusCode == 201) {
         docs.removeWhere((val) => val.docId == id);
