@@ -19,11 +19,17 @@ class ApiService {
     baseUrl = inDevelopment ? devUrl : prodUrl;
   }
 
-  void _logResponse(http.Response response, String method, Uri uri) {
+  void _logResponse(
+    http.Response response,
+    String method,
+    Uri uri, {
+    Map<String, dynamic>? request,
+  }) {
     callCount++;
     debugPrint('🆔 $callCount');
     debugPrint('📥 [$method] Response from ${uri.toString()}');
     debugPrint('✅ Status Code: ${response.statusCode}');
+    if (request != null) debugPrint('📦 Request: ${request.toString()}');
     debugPrint('📦 Body: ${response.body}');
   }
 
@@ -82,7 +88,7 @@ class ApiService {
         );
       }
 
-      if (showAPICalls) _logResponse(response, 'POST', uri);
+      if (showAPICalls) _logResponse(response, 'POST', uri, request: data);
       _checkTokenExpiry(authReq, response);
 
       return response;
@@ -164,6 +170,7 @@ class ApiService {
       throw Exception('Something went wrong. Please try again.');
     }
   }
+
   // Patch (Update)
   Future<http.Response> patch(
     String endpoint,
